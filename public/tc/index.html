@@ -425,17 +425,19 @@
     @media (max-width: 650px) {
       main {
         display: block;
-        position:relative;padding:16px 15px 100px;
+        position: relative;
+        padding: 16px 15px 100px;
       }
       nav {
-        position:absolute;inset:72px 15px auto;
+        position: absolute;
+        inset: 72px 15px auto;
         min-height: 0;
         height: auto;
         z-index: 5;
         flex-direction: row;
         justify-content: space-around;
-        border-radius:20px;
-        padding:6px 2px;
+        border-radius: 20px;
+        padding: 6px 2px;
         gap: 0;
       }
       nav button,
@@ -705,7 +707,10 @@
       transform: rotate(-45deg);
     }
     @media (max-width: 650px) {
-      header{margin-bottom:98px} header .bell {
+      header {
+        margin-bottom: 98px;
+      }
+      header .bell {
         display: none;
       }
       header .face {
@@ -716,6 +721,72 @@
       }
       nav button {
         min-width: 0;
+      }
+    }
+
+    .tile.sample {
+      padding: 0 16px 14px;
+      gap: 9px;
+    }
+    .tile.sample img {
+      width: calc(100% + 32px);
+      margin: 0 -16px;
+      aspect-ratio: 2.3;
+      object-fit: cover;
+    }
+    .tile.sample h3 {
+      font-size: 18px;
+      max-width: 100%;
+      min-height: 0;
+      margin-bottom: auto;
+    }
+    .badge {
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: 12px;
+      color: #191817;
+      flex: none;
+      font-weight: 600;
+    }
+    .tile .badge {
+      background: #ffffffba;
+    }
+    .thumb {
+      width: 70px;
+      height: 52px;
+      border-radius: 12px;
+      object-fit: cover;
+    }
+    .detail-photo {
+      width: 100%;
+      border-radius: 15px;
+    }
+    @media (max-width: 650px) {
+      .tile.sample {
+        padding: 0 10px 10px;
+        gap: 6px;
+      }
+      .tile.sample img {
+        width: calc(100% + 20px);
+        margin: 0 -10px;
+        aspect-ratio: 1.5;
+      }
+      .tile.sample h3 {
+        font-size: 15px;
+        line-height: 1.4;
+        min-height: 42px;
+      }
+      .tile.sample .ico {
+        height: 24px;
+        width: 24px;
+      }
+      .badge {
+        font-size: 11px;
+        padding: 2px 7px;
+      }
+      .thumb {
+        width: 52px;
+        height: 45px;
       }
     }
   </style>
@@ -777,5 +848,6 @@
   </dialog>
   <div id="flash" role="status"></div>
   <script src="icons.js"></script>
+  <script src="examples.js"></script>
   <script src="app.js"></script>
 </html>

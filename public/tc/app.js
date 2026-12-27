@@ -164,6 +164,14 @@ function publish(choice = filter - 1) {
   );
 }
 function openPost(id) {
+  const example = examples.find((p) => p.id === id);
+  if (example) {
+    const { category, title, name, place, body, info, photo } = example;
+    return modal(
+      cats[category + 1] + " · 示例",
+      `<img class="detail-photo" src="${photo}" alt="${esc(title)}"><h2>${esc(title)}</h2><small>示例人物 · ${esc(name)} ｜ ${esc(place)}</small><p>${esc(body)}</p><b>${esc(info)}</b><small>示例动态 · AI 配图，仅供浏览</small><button class="dark" onclick="publish(${category})">发布我的${cats[category + 1]}动态</button>`,
+    );
+  }
   const p = posts.find((p) => p.id === id);
   if (!p) return flash("动态已下架");
   const mine = p.owner === me?.id;
@@ -280,6 +288,8 @@ async function logout() {
 }
 function card(p) {
   const n = p.category;
+  if (p.photo)
+    return `<button class="tile sample c${n}" onclick="openPost('${p.id}')"><img src="${p.photo}" alt=""><div class="flex between"><span class="flex"><span class="ico">${icon(symbols[n])}</span>${cats[n + 1]}</span><span class="badge">示例</span></div><h3>${esc(p.title)}</h3><div class="flex between"><b>${esc(p.info)}</b><small>${esc(p.place)}</small></div></button>`;
   return `<button class="tile c${n}" onclick="openPost('${p.id}')">${icon(shapes[n])}<div class="flex between"><div class="flex"><span class="ico">${icon(symbols[n])}</span>${cats[n + 1]}</div>${icon("arrow-right")}</div><h3>${esc(p.title)}</h3><div class="flex between"><b>${esc(p.info)}</b><small>${esc(p.place)}</small></div></button>`;
 }
 function starter(n) {
@@ -326,7 +336,7 @@ function render() {
   const face = document.querySelector(".face");
   face.textContent = me ? Array.from(me.name)[0] : "登录";
   face.title = me ? me.name : "注册登录";
-  const result = posts.filter(
+  const result = (page ? posts : posts.concat(examples)).filter(
     (p) =>
       (!filter || p.category === filter - 1) &&
       (!page ||
@@ -352,14 +362,22 @@ function render() {
       : top.map(card)
     ).join("") ||
     '<p>这里还没有动态</p><button class="dark" onclick="publish()">发布第一条</button>';
-  $("more").parentElement.hidden = !result.length;
-  $("more").parentElement.style.display = result.length ? "flex" : "none";
+  const rest = result.filter((p) => !top.includes(p));
+  $("more").parentElement.querySelector("h2").textContent = rest.some(
+    (p) => p.photo,
+  )
+    ? "更多动态"
+    : "最新发布";
+  $("more").parentElement.hidden = !rest.length;
+  $("more").parentElement.style.display = rest.length ? "flex" : "none";
+  $("more").hidden = rest.length <= 4;
   $("more").textContent = more ? "收起" : "查看全部 ↗";
-  $("list").innerHTML = result
-    .slice(0, more ? result.length : 4)
-    .map(
-      (p) =>
-        `<button class="item" onclick="openPost('${p.id}')"><span class="ico c${p.category}">${icon(symbols[p.category])}</span><b>${esc(p.title)}</b><small>${esc(p.name)}</small><em>${format(p.created)}</em></button>`,
+  $("list").innerHTML = rest
+    .slice(0, more ? rest.length : 4)
+    .map((p) =>
+      p.photo
+        ? `<button class="item" onclick="openPost('${p.id}')"><img class="thumb" src="${p.photo}" alt=""><b>${esc(p.title)}</b><small>${cats[p.category + 1]}</small><span class="badge c${p.category}">示例</span></button>`
+        : `<button class="item" onclick="openPost('${p.id}')"><span class="ico c${p.category}">${icon(symbols[p.category])}</span><b>${esc(p.title)}</b><small>${esc(p.name)}</small><em>${format(p.created)}</em></button>`,
     )
     .join("");
 }
