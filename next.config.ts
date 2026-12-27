@@ -3,12 +3,8 @@ import path from 'path';
 
 const nextConfig: NextConfig = {
   // outputFileTracingRoot: path.resolve(__dirname, '../../'),  // Uncomment and add 'import path from "path"' if needed
-  async rewrites() {
-    return {
-      beforeFiles: [{ source: '/', destination: '/tc/index.html' }],
-      afterFiles: [],
-      fallback: [],
-    };
+  async redirects() {
+    return [{ source: '/', destination: '/tc/index.html', permanent: false }];
   },
   serverExternalPackages: ['coze-coding-dev-sdk'],
   webpack: (config, { dev }) => {
