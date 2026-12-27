@@ -398,26 +398,22 @@ textarea {
 }
 @media (max-width: 760px) {
   nav {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: white;
-    z-index: 4;
-    justify-content: space-around;
-    padding-bottom: env(safe-area-inset-bottom);
-    box-shadow: 0 -3px 14px #1329550d;
+    order: 4;
+    width: 100%;
+    justify-content: space-between;
     gap: 0;
   }
   nav button {
     font-size: 14px;
-    height: 58px;
+    height: 40px;
   }
   .active:after {
-    top: 0;
+    bottom: 0;
   }
   .bar {
-    height: 62px;
+    padding-top: 12px;
+    flex-wrap: wrap;
+    height: auto;
   }
   .logo {
     margin-right: auto;
