@@ -37,10 +37,31 @@ export async function market(req, db, ip) {
         req.headers.get("content-type") !== "application/json")
     )
       return reply({ error: "请求来源无效" }, 403);
+
+    if (!write && url.searchParams.has("image")) {
+      const post = url.searchParams.get("image");
+      const idx = url.searchParams.get("i");
+      requireValue(/^[a-f0-9-]{36}$/.test(post) && /^[0-5]$/.test(idx));
+      const [row] = await query(
+        "select encode(case when $3 then thumbnail else photo end,'base64') as payload from kj_post_images where post=$1 and position=$2",
+        post,
+        Number(idx),
+        url.searchParams.has("thumb"),
+      );
+      if (!row?.payload) return reply({ error: "图片不存在" }, 404);
+      return new Response(Buffer.from(row.payload, "base64"), {
+        headers: {
+          "Content-Type": "image/jpeg",
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "private, max-age=300",
+        },
+      });
+    }
     const raw = write ? await req.text() : "";
-    requireValue(raw.length < 12000);
+    requireValue(raw.length <= 3550000, "图片太大，请减少图片后重试");
     const body = write ? JSON.parse(raw) : {};
     requireValue(body && typeof body === "object");
+    requireValue(raw.length < 12000 || body.action === "publish");
     const field = (k, max, min = 1) => {
       const s = typeof body[k] === "string" ? body[k].trim() : "";
       requireValue(s.length >= min && s.length <= max);
@@ -70,6 +91,7 @@ export async function market(req, db, ip) {
       }
       const posts = await query(
         `select p.id,p.category,p.owner,u.name,p.title,p.body,p.place,p.info,p.day::text as day,p.created,
+ (select count(*)::int from kj_post_images where post=p.id) as image_count,
  exists(select 1 from kj_members where post=p.id and uid=$1 and kind='join') as joined,
  exists(select 1 from kj_members where post=p.id and uid=$1 and kind='save') as saved,
  (select count(*)::int from kj_members where post=p.id and kind='join') as total
@@ -163,8 +185,40 @@ export async function market(req, db, ip) {
           new Date(day).toISOString().startsWith(day),
         "日期无效",
       );
+
+      const images = body.images ?? [];
+      requireValue(
+        Array.isArray(images) && images.length <= 6,
+        "最多上传 6 张图片",
+      );
+      function jpeg(value, max) {
+        requireValue(
+          typeof value === "string" &&
+            value.length <= 4 * Math.ceil(max / 3) &&
+            /^[A-Za-z0-9+/]+={0,2}$/.test(value),
+          "图片数据无效",
+        );
+        const bytes = Buffer.from(value, "base64");
+        requireValue(
+          bytes.length <= max &&
+            bytes.length >= 32 &&
+            bytes.readUInt16BE(0) === 0xffd8 &&
+            bytes.readUInt16BE(bytes.length - 2) === 0xffd9,
+          "图片格式或大小不符",
+        );
+        return value;
+      }
+      const pictures = images.map((v) => jpeg(v, 430080));
+      const cover = pictures.length ? jpeg(body.cover, 49152) : null;
       await query(
-        "insert into kj_posts(owner,category,title,body,place,info,day) values($1,$2,$3,$4,$5,$6,$7)",
+        `with published as (
+           insert into kj_posts(owner,category,title,body,place,info,day)
+           values($1,$2,$3,$4,$5,$6,$7) returning id
+         )
+         insert into kj_post_images(post,position,photo,thumbnail)
+         select published.id, ord-1,decode(value,'base64'),
+          case when ord=1 then decode($9::text,'base64') end
+         from published cross join jsonb_array_elements_text($8::jsonb) with ordinality as img(value,ord)`,
         uid,
         body.category,
         field("title", 60),
@@ -172,6 +226,8 @@ export async function market(req, db, ip) {
         field("place", 42),
         field("info", 24),
         day,
+        JSON.stringify(pictures),
+        cover,
       );
       return reply({});
     }

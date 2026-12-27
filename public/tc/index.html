@@ -4,6 +4,7 @@
     name="viewport"
     content="width=device-width, initial-scale=1"
   /><title>课间集市 · 逛集市</title>
+  <link rel="stylesheet" href="gallery.css" />
   <style>
     * {
       box-sizing: border-box;
@@ -849,5 +850,15 @@
   <div id="flash" role="status"></div>
   <script src="icons.js"></script>
   <script src="examples.js"></script>
-  <script src="app.js"></script>
+  <dialog id="viewer" aria-label="查看大图">
+    <span id="counter" aria-live="polite"></span>
+    <button class="exit" aria-label="关闭大图" onclick="viewer.close()">
+      ×
+    </button>
+    <img id="largePhoto" alt="" />
+    <button aria-label="上一张" data-step="-1">‹</button>
+    <button aria-label="下一张" data-step="1">›</button>
+  </dialog>
+  <script src="gallery.js"></script>
+  <script src="app.js?v=photos1"></script>
 </html>

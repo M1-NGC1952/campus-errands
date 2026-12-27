@@ -88,7 +88,7 @@ function form(title, fields, submit, action, extra = "") {
     title,
     "<form>" +
       fields +
-      '<button class="dark">' +
+      '<button type="submit" class="dark">' +
       submit +
       "</button></form>" +
       extra,
@@ -96,7 +96,7 @@ function form(title, fields, submit, action, extra = "") {
   const el = panel.querySelector("form");
   el.onsubmit = async (e) => {
     e.preventDefault();
-    const btn = el.querySelector("button");
+    const btn = el.querySelector("button.dark");
     btn.disabled = true;
     $("err").textContent = "";
     try {
@@ -137,6 +137,7 @@ function auth(reg = false) {
 }
 function publish(choice = filter - 1) {
   if (!me) return auth();
+  let pictures;
   form(
     "发布动态",
     `<label>分类<select name="category">${cats
@@ -151,17 +152,27 @@ function publish(choice = filter - 1) {
  <label>地点<input required name="place" maxlength="42" placeholder="图书馆南门"></label>
  <label>日期<input type="date" name="day" required value="${dayKey(d)}"></label>
  <label>价格、酬谢或招募说明<input name="info" required maxlength="24" placeholder="例如 ¥ 50、免费或招募 3 人"></label>
+ <label>配图（选填） <span id="photoCount">0 / 6</span><input id="pictures" type="file" multiple accept="image/jpeg,image/png,image/webp"></label>
+ <small>最多 6 张，首图作封面。支持 JPG、PNG、WebP，每张不超过 15 MB，上传前自动压缩。</small>
+ <div id="previews"></div><small role="status" id="photoNote"></small>
  <small>内容将公开展示，请勿填写私人联系方式。</small>`,
     "确认发布",
     async (data) => {
       page = filter = 0;
       $("q").value = "";
       await update(
-        { ...data, category: Number(data.category), action: "publish" },
+        {
+          ...data,
+          category: Number(data.category),
+          action: "publish",
+          images: pictures.map((p) => p.image),
+          cover: pictures[0]?.thumb,
+        },
         "已发布到集市",
       );
     },
   );
+  pictures = photoPicker();
 }
 function openPost(id) {
   const example = examples.find((p) => p.id === id);
@@ -169,7 +180,7 @@ function openPost(id) {
     const { category, title, name, place, body, info, photo } = example;
     return modal(
       cats[category + 1] + " · 示例",
-      `<img class="detail-photo" src="${photo}" alt="${esc(title)}"><h2>${esc(title)}</h2><small>示例人物 · ${esc(name)} ｜ ${esc(place)}</small><p>${esc(body)}</p><b>${esc(info)}</b><small>示例动态 · AI 配图，仅供浏览</small><button class="dark" onclick="publish(${category})">发布我的${cats[category + 1]}动态</button>`,
+      `${gallery([photo])}<h2>${esc(title)}</h2><small>示例人物 · ${esc(name)} ｜ ${esc(place)}</small><p>${esc(body)}</p><b>${esc(info)}</b><small>示例动态 · AI 配图，仅供浏览</small><button class="dark" onclick="publish(${category})">发布我的${cats[category + 1]}动态</button>`,
     );
   }
   const p = posts.find((p) => p.id === id);
@@ -177,7 +188,7 @@ function openPost(id) {
   const mine = p.owner === me?.id;
   modal(
     cats[p.category + 1],
-    `<h2>${esc(p.title)}</h2><small>${esc(p.name)} · ${format(p.created)} 发布</small>
+    `${gallery(Array.from({ length: p.image_count }, (_, i) => postPhoto(id, i)))}<h2>${esc(p.title)}</h2><small>${esc(p.name)} · ${format(p.created)} 发布</small>
  <p>${esc(p.body)}</p><b>${esc(p.info)}</b><div>${p.day} · ${esc(p.place)}</div>
  <button onclick="togglePost('save','${id}',${!p.saved})">${p.saved ? "取消收藏" : "收藏"}</button>
  ${
@@ -288,8 +299,8 @@ async function logout() {
 }
 function card(p) {
   const n = p.category;
-  if (p.photo)
-    return `<button class="tile sample c${n}" onclick="openPost('${p.id}')"><img src="${p.photo}" alt=""><div class="flex between"><span class="flex"><span class="ico">${icon(symbols[n])}</span>${cats[n + 1]}</span><span class="badge">示例</span></div><h3>${esc(p.title)}</h3><div class="flex between"><b>${esc(p.info)}</b><small>${esc(p.place)}</small></div></button>`;
+  if (p.photo || p.image_count)
+    return `<button class="tile sample c${n}" onclick="openPost('${p.id}')"><img src="${p.photo || postPhoto(p.id, 0, true)}" alt=""><div class="flex between"><span class="flex"><span class="ico">${icon(symbols[n])}</span>${cats[n + 1]}</span>${p.photo ? '<span class="badge">示例</span>' : '<span class="badge">' + p.image_count + " 张图</span>"}</div><h3>${esc(p.title)}</h3><div class="flex between"><b>${esc(p.info)}</b><small>${esc(p.place)}</small></div></button>`;
   return `<button class="tile c${n}" onclick="openPost('${p.id}')">${icon(shapes[n])}<div class="flex between"><div class="flex"><span class="ico">${icon(symbols[n])}</span>${cats[n + 1]}</div>${icon("arrow-right")}</div><h3>${esc(p.title)}</h3><div class="flex between"><b>${esc(p.info)}</b><small>${esc(p.place)}</small></div></button>`;
 }
 function starter(n) {
@@ -377,7 +388,7 @@ function render() {
     .map((p) =>
       p.photo
         ? `<button class="item" onclick="openPost('${p.id}')"><img class="thumb" src="${p.photo}" alt=""><b>${esc(p.title)}</b><small>${cats[p.category + 1]}</small><span class="badge c${p.category}">示例</span></button>`
-        : `<button class="item" onclick="openPost('${p.id}')"><span class="ico c${p.category}">${icon(symbols[p.category])}</span><b>${esc(p.title)}</b><small>${esc(p.name)}</small><em>${format(p.created)}</em></button>`,
+        : `<button class="item" onclick="openPost('${p.id}')">${p.image_count ? `<img loading="lazy" class="thumb" src="${postPhoto(p.id, 0, true)}" alt="">` : `<span class="ico c${p.category}">${icon(symbols[p.category])}</span>`}<b>${esc(p.title)}</b><small>${esc(p.name)}</small><em>${format(p.created)}</em></button>`,
     )
     .join("");
 }
