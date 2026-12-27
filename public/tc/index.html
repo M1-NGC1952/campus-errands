@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <base href="/tc/" />
+    <title>同窗集 · 校园生活广场</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="icons.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <button class="logo" onclick="home()">
+          <i data-i="graduation-cap"></i>同窗集
+        </button>
+        <nav id="tabs"></nav>
+        <button class="primary" onclick="publish()">
+          <i data-i="plus"></i>发布
+        </button>
+        <button class="avatar" aria-label="个人中心" onclick="profile()">
+          我
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="hero">
+        <div>
+          <h1>逛逛校园，遇见<span>新可能</span></h1>
+          <p>转让闲置、找人帮忙、组队做研究</p>
+          <label class="search"
+            ><i data-i="search"></i
+            ><input
+              id="query"
+              type="search"
+              placeholder="搜索闲置、互助、学习资料…"
+              aria-label="搜索校园"
+            /><button class="primary" onclick="searchNow()">搜索</button></label
+          >
+        </div>
+      </section>
+      <section class="tools">
+        <h2 id="heading"></h2>
+        <select id="sort" aria-label="排序">
+          <option>综合推荐</option>
+          <option>最新发布</option>
+          <option>价格从低到高</option>
+        </select>
+      </section>
+      <div id="filters"></div>
+      <div id="feed"></div>
+      <footer>
+        同窗集 · 演示版　示例内容仅供体验，个人数据保存在当前浏览器
+      </footer>
+    </main>
+    <dialog id="panel"></dialog>
+    <div id="notice" role="status"></div>
+  </body>
+</html>
