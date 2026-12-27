@@ -5,3 +5,7 @@
 [build.environment]
   NODE_VERSION = "22"
   PNPM_VERSION = "9.0.0"
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["@netlify/database"]
